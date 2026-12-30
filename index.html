@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Linha Inglês</title>
+<meta name="claude:search" content="Aplicativo para brasileiros aprenderem inglês com lições curtas, no estilo de um curso gamificado. As lições formam uma linha de metrô, com exercícios de escolha, montagem de frases e escuta, em três fases, com perfis, pontos e ranking.">
+<style>
+:root{box-sizing:border-box;--bg:#eef2fb;--card:#fff;--ink:#14213d;--line:#2747d9;--go:#0b7a55;--no:#c22f4e;--sun:#ffc928;--soft:#cdd5ea;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1730;--card:#19244a;--ink:#eef2ff;--line:#7f97ff;--go:#4fd1a0;--no:#ff7a93;--soft:#35426e}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1730;--card:#19244a;--ink:#eef2ff;--line:#7f97ff;--go:#4fd1a0;--no:#ff7a93;--soft:#35426e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:20px}
+h1{font-size:2rem;margin:0}h2{font-size:1.35rem}
+.top{display:flex;justify-content:space-between;margin:8px 0 24px;font-weight:700}
+.stop{position:relative;display:flex;gap:16px;align-items:center;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0 0 34px;cursor:pointer}
+.stop i{width:34px;height:34px;flex:none;border-radius:50%;border:7px solid var(--line);background:var(--card);z-index:1}
+.stop.done i{background:var(--sun)}
+.stop:has(+.stop)::before{content:"";position:absolute;left:12px;top:30px;bottom:-2px;width:10px;background:var(--line)}
+.stop:disabled{opacity:.45;cursor:default}
+.stop small{display:block}
+.opt,.go,.chip{font:inherit;color:inherit;background:var(--card);border:2px solid var(--soft);border-radius:12px;padding:12px 16px;cursor:pointer}
+.opt{display:block;width:100%;margin:10px 0;text-align:left}
+.chip{margin:4px}
+.sel{border-color:var(--line);box-shadow:inset 0 0 0 2px var(--line)}
+.go{width:100%;background:var(--line);border-color:var(--line);color:var(--bg);font-weight:700;margin-top:16px}
+.go:disabled{opacity:.4}
+#ans{min-height:64px;border-bottom:2px solid var(--soft);margin-bottom:12px}
+.bar{height:10px;background:var(--soft);border-radius:9px;flex:1;margin:8px 12px}
+.bar b{display:block;height:100%;background:var(--go);border-radius:9px}
+.fb{font-weight:700;margin-top:12px}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+
+:root,:root[data-theme]{color-scheme:dark;--bg:#111a2b;--card:#1b2740;--ink:#f1f5ff;--line:#ff7a59;--go:#4fd1a0;--no:#ff7a93;--soft:#34435f;--sun:#ffc928}
+body{padding-bottom:80px}
+.stats{display:flex;justify-content:space-between;font-weight:700;margin-bottom:12px}
+.unit{display:flex;align-items:center;gap:12px;background:var(--c);color:#111a2b;border-radius:18px;padding:14px 16px;margin:28px 0 20px}
+.unit div{flex:1}.unit small{display:block}.unit button{font:inherit;background:#fff;color:#111a2b;border:0;border-radius:10px;padding:8px 12px}
+.path{position:relative}
+.node{display:block;margin:0 auto 18px;width:74px;height:66px;border-radius:50%;border:0;font-size:28px;background:var(--c);box-shadow:0 7px 0 #0006;cursor:pointer}
+.node:disabled{background:var(--soft);filter:grayscale(1);cursor:default}
+.node.now{outline:4px solid var(--c);outline-offset:6px}
+.tuca{position:absolute;width:90px;top:90px}
+nav{z-index:5;position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:2px solid var(--soft);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;background:none;border:0;color:inherit;font:13px system-ui;padding:10px 0}
+nav button span{display:block;font-size:24px}nav .on{color:var(--line);font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.box{background:var(--card);border-radius:14px;padding:12px}.off{opacity:.35}
+#splash{position:fixed;inset:0;background:var(--line);color:#111a2b;display:grid;place-content:center;justify-items:center;z-index:9}#splash svg{width:160px}
+.char{width:120px;margin:0 auto}.char svg,.tuca svg{animation:bob 2.4s ease-in-out infinite}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
+.happy svg{animation:jump .6s 2}.sad svg{animation:shake .3s 3}
+@keyframes bob{50%{transform:translateY(-6px)}}@keyframes blink{94%{transform:scaleY(.1)}}
+@keyframes jump{50%{transform:translateY(-22px) rotate(8deg)}}@keyframes shake{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+@media(prefers-reduced-motion:reduce){svg,.eye{animation:none!important}}
+</style>
+</head>
+<body><div id="splash"></div><main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// Tipos: c = escolha, b = montar frase, l = ouvir
+const LESSONS=[
+{name:"Cumprimentos",q:[
+["c","Como se diz “bom dia”?","Good morning",["Good night","Goodbye"]],
+["l","O que você ouviu?","How are you?",["Who are you?","How old are you?"]],
+["b","Meu nome é Ana","My name is Ana",["your","are"]],
+["c","“See you tomorrow” significa","Até amanhã",["Até logo mais","Bom te ver"]],
+["b","Prazer em conhecer você","Nice to meet you",["see","your"]]]},
+{name:"Comida",q:[
+["c","Como se diz “maçã”?","Apple",["Pineapple","Grape"]],
+["b","Eu bebo água","I drink water",["eat","milk"]],
+["l","O que você ouviu?","I am hungry",["I am angry","I am happy"]],
+["c","“Bread” significa","Pão",["Manteiga","Cerveja"]],
+["b","Ela gosta de café","She likes coffee",["like","tea"]]]},
+{name:"Família",q:[
+["c","“Daughter” significa","Filha",["Médica","Sobrinha"]],
+["b","Este é meu irmão","This is my brother",["sister","these"]],
+["l","O que você ouviu?","My parents are at home",["My parents are not home","My friends are at home"]],
+["c","Como se diz “avó”?","Grandmother",["Godmother","Stepmother"]],
+["b","Eles têm dois filhos","They have two children",["has","childs"]]]},
+{name:"Rotina",q:[
+["c","“I wake up” significa","Eu acordo",["Eu espero","Eu caminho"]],
+["b","Eu trabalho todos os dias","I work every day",["works","all"]],
+["l","O que você ouviu?","What time is it?",["What day is it?","What is this?"]],
+["c","Como se diz “ontem”?","Yesterday",["Today","Tonight"]],
+["b","Ele não dorme cedo","He does not sleep early",["do","late"]]]}];
+
+const L=(name,s)=>({name,q:s.split(";").map(x=>{const [t,a,r,...w]=x.split("|");return[t,a,r,w]})});
+LESSONS.push(
+L("Cores e números","c|“Blue” significa|Azul|Preto|Verde;c|Como se diz “quinze”?|Fifteen|Fifty|Five;l|O que você ouviu?|Thirteen dollars|Thirty dollars|Three dollars;b|O carro é vermelho|The car is red|are|green;b|Eu tenho sete livros|I have seven books|has|six"),
+L("Cidade","c|“Library” significa|Biblioteca|Livraria|Laboratório;b|Onde fica o banco?|Where is the bank?|When|are;l|O que você ouviu?|Turn left here|Turn right here|Turn left there;c|Como se diz “rua”?|Street|Straight|Store;b|O mercado é perto daqui|The market is near here|far|there"),
+L("Compras","b|Quanto custa isto?|How much is this?|many|are;c|“Cheap” significa|Barato|Caro|Grátis;l|O que você ouviu?|Can I pay by card?|Can I play cards?|Can I pay in cash?;c|Como se diz “troco”?|Change|Exchange rate|Receipt;b|Eu quero esta camisa|I want this shirt|these|skirt"),
+L("Viagem","c|“Luggage” significa|Bagagem|Idioma|Passagem;b|Eu preciso de um táxi|I need a taxi|an|needs;l|O que você ouviu?|Where is gate nine?|Where is gate five?|When is gate nine?;c|Como se diz “voo”?|Flight|Fly|Fight;b|Meu voo está atrasado|My flight is delayed|are|early"),
+L("Passado","c|Passado de “go”|went|goed|gone;b|Eu vi um filme ontem|I saw a movie yesterday|see|tomorrow;l|O que você ouviu?|I worked last night|I work at night|I walked last night;b|Você gostou da festa?|Did you like the party?|Do|liked;c|“I bought it” significa|Eu comprei|Eu trouxe|Eu vendi"),
+L("Futuro","b|Eu vou estudar amanhã|I will study tomorrow|studied|yesterday;c|“Next week” significa|Semana que vem|Semana passada|Fim de semana;l|O que você ouviu?|We are going to travel|We were going to travel|We are going to travail;b|Vai chover hoje|It is going to rain today|will|rains;c|Como se diz “em breve”?|Soon|Son|Sudden"),
+L("Trabalho","c|“Meeting” significa|Reunião|Mercado|Medida;b|Você pode me ajudar?|Can you help me?|I|helps;l|O que você ouviu?|I have a job interview|I have a new job|I had a job interview;c|Como se diz “salário”?|Salary|Celery|Sale;b|Eu trabalho em casa|I work from home|works|house"),
+L("Opiniões","b|Eu acho que sim|I think so|thinks|yes;c|“I disagree” significa|Eu discordo|Eu desisto|Eu duvido;l|O que você ouviu?|In my opinion, it is great|In my opinion, it is late|In my opinion, it is not great;b|Isso depende do preço|It depends on the price|of|in;c|Como se diz “talvez”?|Maybe|May|Must"));
+const PHASES=["Fase 1: primeiros passos","Fase 2: no dia a dia","Fase 3: indo além"];
+const $=document.getElementById("app");
+const day=(n=0)=>new Date(Date.now()-n*864e5).toDateString();
+const mix=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+const el=(tag,cls,text,fn)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;if(fn)e.onclick=fn;return e};
+const speak=t=>{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=.85;speechSynthesis.speak(u)};
+
+// Contas online (opcional): preencha com os dados do seu projeto Supabase (chave anon/public)
+const SUPABASE_URL="", SUPABASE_KEY="";
+const db=SUPABASE_URL&&window.supabase?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+const blank=()=>({xp:0,done:0,streak:0,day:""});
+let S=blank(),user=null,profiles={};
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+profiles=read("linha-v3");
+if(!profiles){profiles=read("linha-perfis")||{};Object.values(profiles).forEach(p=>p.done*=5);store("linha-v3",profiles)}
+async function save(){
+  if(!db){profiles[user]=S;store("linha-v3",profiles);return}
+  const {error}=await db.from("progresso").upsert({id:user.id,nome:user.nome,...S});
+  if(error)alert("Não foi possível salvar o progresso. Verifique a conexão.");
+}
+function field(type,label){const i=el("input","opt","");i.type=type;i.placeholder=label;i.setAttribute("aria-label",label);$.append(i);return i}
+function login(){
+  $.innerHTML="<h1>Linha Inglês</h1>";
+  const msg=el("p","fb","");
+  msg.setAttribute("role","status");
+  if(!db){
+    $.append(el("p","","Quem vai estudar? Perfis salvos neste aparelho, sem senha."));
+    Object.keys(profiles).forEach(n=>$.append(el("button","opt",n,()=>enter(n))));
+    const n=field("text","Seu nome");n.maxLength=20;
+    $.append(el("button","go","Criar perfil",()=>{const v=n.value.trim();if(!v||Object.hasOwn(profiles,v)||v==="__proto__")return msg.textContent="Digite um nome novo.";
+      profiles[v]=Object.keys(profiles).length?blank():blank();enter(v)}),msg);return;
+  }
+  const n=field("text","Nome (só para criar conta)"),m=field("email","E-mail"),p=field("password","Senha (mínimo 6 caracteres)");n.maxLength=20;
+  const go=async create=>{
+    msg.textContent="Aguarde…";
+    if(create&&!n.value.trim())return msg.textContent="Digite seu nome.";
+    const cred={email:m.value.trim(),password:p.value};
+    const {data,error}=create?await db.auth.signUp({...cred,options:{data:{nome:n.value.trim()}}}):await db.auth.signInWithPassword(cred);
+    if(error)return msg.textContent="Não deu certo: "+error.message;
+    if(!data.session)return msg.textContent="Confirme seu e-mail e depois entre.";
+    open(data.user);
+  };
+  $.append(el("button","go","Entrar",()=>go(false)),el("button","opt","Criar conta",()=>go(true)),msg);
+}
+async function open(u){
+  const {data,error}=await db.from("progresso").select("xp,done,streak,day").eq("id",u.id).maybeSingle();
+  if(error){login();return alert("Não foi possível carregar seu progresso. Tente de novo.")}
+  user={id:u.id,nome:u.user_metadata.nome||"Aluno"};S=Object.assign(blank(),data);if(!data)await save();home();
+}
+function enter(n){user=n;S=Object.assign(blank(),profiles[n]);save();home()}
+async function ranking(){
+  let rows=Object.entries(profiles).map(([nome,v])=>({nome,xp:v.xp}));
+  if(db){const r=await db.from("progresso").select("nome,xp").order("xp",{ascending:false}).limit(20);if(r.error)return alert("Ranking indisponível.");rows=r.data}
+  frame(1);$.append(el("h1","","Ranking"));const ol=el("ol","","");
+  rows.sort((a,b)=>b.xp-a.xp).forEach(r=>ol.append(el("li","",r.nome+": "+r.xp+" XP")));
+  $.append(ol);
+}
+
+const TUCA='<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="42" cy="62" rx="26" ry="32" fill="#05070d" stroke="#8fa3c7" stroke-width="2"/><ellipse cx="46" cy="58" rx="16" ry="19" fill="#fff"/><path d="M50 34Q96 28 94 62Q74 50 50 52Z" fill="#ffc928"/><path d="M80 40Q95 46 94 62Q87 56 80 54Z" fill="#e0395a"/><g class="eye"><circle cx="44" cy="40" r="7" fill="#4fc3f7"/><circle cx="45" cy="40" r="3" fill="#000"/></g></svg>';
+const CAPI='<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="78" rx="30" ry="20" fill="#9a6b43"/><circle cx="28" cy="24" r="8" fill="#7a5233"/><circle cx="72" cy="24" r="8" fill="#7a5233"/><rect x="22" y="22" width="56" height="54" rx="24" fill="#b88255"/><ellipse cx="50" cy="60" rx="20" ry="14" fill="#8d603c"/><g class="eye"><circle cx="36" cy="42" r="4"/><circle cx="64" cy="42" r="4"/></g><circle cx="43" cy="56" r="2.5"/><circle cx="57" cy="56" r="2.5"/></svg>';
+let audio,timer;
+function beep(ok){try{audio=audio||new AudioContext();(ok?[660,880]:[220,165]).forEach((f,k)=>{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g).connect(audio.destination);o.start(audio.currentTime+k*.12);o.stop(audio.currentTime+k*.12+.11)})}catch(e){}}
+function react(ok){beep(ok);const c=$.querySelector(".char");if(c)c.className="char "+(ok?"happy":"sad")}
+const words=t=>t.toLowerCase().replace(/[^a-z0-9 ]/g,"").split(" ").filter(Boolean);
+function challenge(){
+  const pool=LESSONS.slice(0,Math.floor(S.done/5)+1).flatMap(l=>l.q.filter(q=>q[0]==="c"));let time=60,hits=0;
+  const ask=()=>{
+    const [,q,a,w]=pool[Math.floor(Math.random()*pool.length)];
+    $.innerHTML="";const top=el("div","stats","");const clock=el("span","","⏱️ "+time+"s");clock.id="clock";
+    top.append(el("button","chip","Sair",()=>{clearInterval(timer);home()}),clock,el("span","","⚡ "+hits));
+    const c=el("div","char","");c.innerHTML=CAPI;$.append(top,c,el("h2","",q));
+    mix([a,...w]).forEach(o=>$.append(el("button","opt",o,()=>{const ok=o===a;if(ok)hits++;else time=Math.max(1,time-5);beep(ok);ask()})));
+  };
+  clearInterval(timer);ask();
+  timer=setInterval(()=>{time--;const c=document.getElementById("clock");if(c)c.textContent="⏱️ "+time+"s";
+    if(time<=0){clearInterval(timer);if(hits){reward(hits*2);save()}end("Tempo esgotado",hits+" acertos, +"+hits*2+" XP.")}},1000);
+}
+const COLORS=["#ff7a59","#4fd1a0","#62b6ff"],KINDS=[["⭐","Vocabulário"],["🎧","Escuta"],["🧩","Frases"],["🏁","Revisão"],["🎁","Baú"]];
+const league=x=>x>=500?"Ouro":x>=200?"Prata":"Bronze";
+function frame(tab){
+  $.innerHTML="";const n=el("nav","","");
+  [["🗺️","Trilha",home],["🏆","Ranking",ranking],["🏅","Conquistas",badges],["👤","Perfil",profile]].forEach(([i,t,f],k)=>{const b=el("button",k===tab?"on":"","",f);b.innerHTML="<span>"+i+"</span>"+t;n.append(b)});
+  $.append(n);scrollTo(0,0);
+}
+const streakNow=()=>(S.day===day()||S.day===day(1))?S.streak:0;
+function reward(xp){S.xp+=xp;if(S.day!==day()){S.streak=S.day===day(1)?S.streak+1:1;S.day=day()}}
+function home(){
+  frame(0);const s=el("div","stats","");[`🔥 ${streakNow()}`,`⭐ ${S.xp} XP`,`🏆 ${league(S.xp)}`].forEach(t=>s.append(el("span","",t)));$.append(s,el("button","go","⚡ Desafio relâmpago (60 s)",challenge));
+  let current;
+  LESSONS.forEach((l,u)=>{
+    const c=COLORS[Math.floor(u/4)],head=el("div","unit",""),path=el("div","path","");head.style.setProperty("--c",c);path.style.setProperty("--c",c);
+    head.innerHTML=`<div><small>${PHASES[Math.floor(u/4)]} · unidade ${u+1}</small><strong>${l.name}</strong></div>`;
+    head.append(el("button","","📒 Guia",()=>guide(u)));
+    KINDS.forEach(([icon,label],k)=>{
+      const i=u*5+k,b=el("button","node"+(i===S.done?" now":""),i<S.done?"✅":icon,async()=>{
+        if(k<4)return play(i);
+        if(i===S.done){S.done++;reward(20);await save();end("Baú aberto","Você ganhou 20 XP.")}
+      });
+      b.style.transform=`translateX(${[0,55,85,55,0][k]*(u%2?-1:1)}px)`;b.disabled=i>S.done;b.setAttribute("aria-label",label+(i>S.done?", bloqueada":""));b.title=label;
+      if(i===S.done)current=b;path.append(b);
+    });
+    const t=el("div","tuca","");t.innerHTML=TUCA;t.style[u%2?"right":"left"]="0";path.append(t);$.append(head,path);
+  });
+  if(current&&S.done>2)current.scrollIntoView({block:"center"});
+}
+function guide(u){
+  frame(0);$.append(el("h1","",LESSONS[u].name),el("p","","Toque para ouvir."));
+  LESSONS[u].q.forEach(([t,a,r])=>{const en=(a.match(/“(.+)”/)||[])[1]&&!a.startsWith("Como")?a.match(/“(.+)”/)[1]:r;$.append(el("button","opt","🔊 "+en,()=>speak(en)))});
+  $.append(el("button","go","Voltar à trilha",home));
+}
+function badges(){
+  frame(2);$.append(el("h1","","Conquistas"));const g=el("div","grid","");
+  [["👣","Primeiro passo",S.done>=1],["📘","Uma unidade",S.done>=5],["🚀","Fase 1 completa",S.done>=20],["🌎","Curso completo",S.done>=60],["🔥","3 dias seguidos",S.streak>=3],["📅","7 dias seguidos",S.streak>=7],["🥈","200 XP",S.xp>=200],["🥇","500 XP",S.xp>=500]]
+  .forEach(([i,t,ok])=>g.append(el("div","box"+(ok?"":" off"),i+" "+t+(ok?"":" (bloqueada)"))));
+  $.append(g);
+}
+function profile(){
+  frame(3);const t=el("div","tuca","");t.style.position="static";t.innerHTML=TUCA;$.append(t,el("h1","",db?user.nome:user));
+  const g=el("div","grid","");[`🔥 ${streakNow()} dia(s)`,`⭐ ${S.xp} XP`,`🏆 Liga ${league(S.xp)}`,`✅ ${S.done} de 60 etapas`].forEach(x=>g.append(el("div","box",x)));
+  $.append(g,el("button","go","Sair da conta",async()=>{if(db)await db.auth.signOut();login()}));
+}
+function play(i){
+  const unit=LESSONS[Math.floor(i/5)],kind=i%5;
+  const heard=unit.q.filter(q=>q[0]!=="c").map(q=>q[2]);
+  const list=kind===0?unit.q.filter(q=>q[0]==="c"):kind===1?heard.map(a=>["l","O que você ouviu?",a,heard.filter(x=>x!==a)]):kind===2?unit.q.filter(q=>q[0]==="b"):unit.q;
+  if(kind===2||kind===3)list.push(...mix(heard).slice(0,2).map(a=>["s","Fale em voz alta",a,[]]));
+  const queue=mix(list),total=queue.length;let lives=3,right=0;
+  const next=()=>{
+    if(!lives)return end("Suas vidas acabaram","Tente a lição de novo.");
+    if(!queue.length){
+      const xp=10+lives*2;reward(xp);S.done=Math.max(S.done,i+1);
+      save();return end("Lição concluída","Você ganhou "+xp+" XP.");
+    }
+    const [type,ask,answer,wrong]=queue[0];let pick="",words=[];
+    $.innerHTML=`<div class="top"><button class="chip">Sair</button><div class="bar"><b style="width:${right/total*100}%"></b></div><span>❤️ ${lives}</span></div>`;
+    $.querySelector("button").onclick=home;
+    const ch=el("div","char","");ch.innerHTML=queue.length%2?TUCA:CAPI;$.append(ch);
+    $.append(el("h2","",type==="b"?"Monte em inglês: "+ask:ask));
+    if(type==="l"){$.append(el("button","chip","🔊 Ouvir",()=>speak(answer)));speak(answer)}
+    const check=el("button","go","Verificar");check.disabled=true;
+    if(type==="s"){
+      const fb=el("p","fb","");fb.setAttribute("role","status");
+      const advance=ok=>{queue.shift();if(ok)right++;mic.disabled=skip.disabled=true;$.append(el("button","go","Continuar",next))};
+      const mic=el("button","go","🎤 Falar",()=>{
+        const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+        if(!R)return fb.textContent="Este navegador não reconhece fala. Toque em pular.";
+        const r=new R();r.lang="en-US";fb.textContent="Ouvindo…";
+        r.onresult=e=>{if(mic.disabled||!fb.isConnected)return;const said=e.results[0][0].transcript,got=words(said),want=words(answer);
+          const ok=want.filter(w=>got.includes(w)).length/want.length>=.7;react(ok);
+          fb.textContent=ok?"Muito bem!":"Entendi “"+said+"”. Tente de novo.";if(ok)advance(true)};
+        r.onerror=()=>fb.textContent="Não consegui usar o microfone. Tente de novo ou pule.";
+        r.onend=()=>{if(fb.textContent==="Ouvindo…")fb.textContent="Não ouvi nada. Tente de novo."};
+        try{r.start()}catch(e){}
+      });
+      const skip=el("button","opt","Não posso falar agora",()=>advance(false));
+      $.append(el("p","fb",answer),el("button","chip","🔊 Ouvir",()=>speak(answer)),mic,skip,fb);return;
+    }
+    if(type==="b"){
+      const ans=el("div","","");ans.id="ans";const bank=el("div","","");
+      mix([...answer.split(" "),...wrong]).forEach(w=>{
+        const c=el("button","chip",w,()=>{
+          if(c.parentNode===bank){ans.append(c)}else bank.append(c);
+          words=[...ans.children].map(x=>x.textContent);check.disabled=!words.length;
+        });bank.append(c)});
+      $.append(ans,bank);
+    }else mix([answer,...wrong]).forEach(o=>{
+      const b=el("button","opt",o,()=>{$.querySelectorAll(".opt").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");pick=o;check.disabled=false});
+      $.append(b)});
+    check.onclick=()=>{
+      const ok=(type==="b"?words.join(" "):pick)===answer;
+      react(ok);
+      $.querySelectorAll(".opt,#ans button,#ans~div button").forEach(x=>x.disabled=true);
+      const q=queue.shift();if(ok)right++;else{lives--;queue.push(q)}
+      const fb=el("p","fb",ok?"Correto!":"Resposta certa: "+answer);fb.style.color=ok?"var(--go)":"var(--no)";fb.setAttribute("role","status");
+      check.replaceWith(fb,el("button","go","Continuar",next));
+    };
+    $.append(check);
+  };
+  next();
+}
+function end(title,msg){$.innerHTML="";const t=el("div","","");t.innerHTML=TUCA;t.style.width="160px";$.append(t,el("h1","",title),el("p","",msg),el("button","go","Continuar",home))}
+const sp=document.getElementById("splash");sp.innerHTML=TUCA+"<h1>Linha Inglês</h1>";setTimeout(()=>sp.remove(),1200);
+if(db)db.auth.getSession().then(({data})=>data.session?open(data.session.user):login());else login();
+</script>
+</body>
+</html>
